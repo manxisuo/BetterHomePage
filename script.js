@@ -27,6 +27,7 @@ const bgModal = document.getElementById('bgModal');
 const bgImageInput = document.getElementById('bgImageInput');
 const bgPreview = document.getElementById('bgPreview');
 const useGradient = document.getElementById('useGradient');
+const enableGlassEffect = document.getElementById('enableGlassEffect');
 const saveBgBtn = document.getElementById('saveBgBtn');
 const cancelBgBtn = document.getElementById('cancelBgBtn');
 const closeBgModal = document.getElementById('closeBgModal');
@@ -77,6 +78,7 @@ const filebrowserContent = document.getElementById('filebrowserContent');
 document.addEventListener('DOMContentLoaded', () => {
   // 先加载背景，确保背景已应用
   loadBackground();
+  loadGlassEffect();
   
   loadShortcuts();
   loadTodos();
@@ -454,11 +456,13 @@ function loadBackground() {
 function saveBackground() {
   const data = {
     backgroundImage: selectedBgImage,
-    useGradientBg: useGradient.checked
+    useGradientBg: useGradient.checked,
+    glassEffect: enableGlassEffect.checked
   };
   
   chrome.storage.local.set(data, () => {
     loadBackground();
+    loadGlassEffect();
     bgModal.classList.remove('show');
     selectedBgImage = null;
     bgImageInput.value = '';
@@ -467,10 +471,25 @@ function saveBackground() {
   });
 }
 
+// 加载毛玻璃效果设置
+function loadGlassEffect() {
+  chrome.storage.local.get(['glassEffect'], (result) => {
+    const enabled = result.glassEffect !== false; // 默认启用
+    if (enabled) {
+      document.documentElement.classList.add('glass-effect-enabled');
+      document.documentElement.classList.remove('glass-effect-disabled');
+    } else {
+      document.documentElement.classList.add('glass-effect-disabled');
+      document.documentElement.classList.remove('glass-effect-enabled');
+    }
+  });
+}
+
 // 清除背景
 function removeBackground() {
   chrome.storage.local.remove(['backgroundImage', 'useGradientBg'], () => {
     loadBackground();
+    loadGlassEffect(); // 保持毛玻璃效果设置
     bgModal.classList.remove('show');
     selectedBgImage = null;
     bgImageInput.value = '';
@@ -482,12 +501,13 @@ function removeBackground() {
 
 // 打开背景设置模态框
 settingsBtn.onclick = () => {
-  chrome.storage.local.get(['backgroundImage', 'useGradientBg'], (result) => {
+  chrome.storage.local.get(['backgroundImage', 'useGradientBg', 'glassEffect'], (result) => {
     if (result.backgroundImage) {
       bgPreview.style.backgroundImage = `url(${result.backgroundImage})`;
       selectedBgImage = result.backgroundImage;
     }
     useGradient.checked = result.useGradientBg || false;
+    enableGlassEffect.checked = result.glassEffect !== false; // 默认启用
   });
   bgModal.classList.add('show');
 };
@@ -532,10 +552,17 @@ bgImageInput.addEventListener('change', (e) => {
 
 // 保存背景
 saveBgBtn.onclick = () => {
+  const glassEffectEnabled = enableGlassEffect.checked;
+  
   if (useGradient.checked) {
     // 使用渐变背景
-    chrome.storage.local.set({ useGradientBg: true, backgroundImage: null }, () => {
+    chrome.storage.local.set({ 
+      useGradientBg: true, 
+      backgroundImage: null,
+      glassEffect: glassEffectEnabled
+    }, () => {
       loadBackground();
+      loadGlassEffect();
       bgModal.classList.remove('show');
       selectedBgImage = null;
       bgImageInput.value = '';
@@ -545,15 +572,23 @@ saveBgBtn.onclick = () => {
   } else if (selectedBgImage) {
     saveBackground();
   } else {
-    // 如果没有选择新图片，保持当前背景
+    // 如果没有选择新图片，保持当前背景，但更新毛玻璃效果设置
     chrome.storage.local.get(['backgroundImage'], (result) => {
       if (result.backgroundImage) {
-        chrome.storage.local.set({ useGradientBg: false }, () => {
+        chrome.storage.local.set({ 
+          useGradientBg: false,
+          glassEffect: glassEffectEnabled
+        }, () => {
           loadBackground();
+          loadGlassEffect();
           bgModal.classList.remove('show');
         });
       } else {
-        bgModal.classList.remove('show');
+        // 只更新毛玻璃效果设置
+        chrome.storage.local.set({ glassEffect: glassEffectEnabled }, () => {
+          loadGlassEffect();
+          bgModal.classList.remove('show');
+        });
       }
     });
   }

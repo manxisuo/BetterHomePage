@@ -210,6 +210,52 @@ body.has-custom-bg {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
   border: 1px solid rgba(255, 255, 255, 0.3);
   margin-bottom: 30px;
+  transition: all 0.3s ease;
+}
+
+/* 禁用毛玻璃效果时的样式 - 保持半透明，只移除模糊 */
+html.glass-effect-disabled .shortcuts-section,
+html.glass-effect-disabled .todos-section,
+html.glass-effect-disabled .notes-section,
+html.glass-effect-disabled .filebrowser-section {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.glass-effect-disabled .tabs-nav {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.glass-effect-disabled .settings-btn,
+html.glass-effect-disabled .add-btn {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.glass-effect-disabled .shortcut-item {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.glass-effect-disabled .todo-item {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.glass-effect-disabled .todo-item[style*="background"] {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.glass-effect-disabled #notesTextarea {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html.glass-effect-disabled .file-tree {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .section-header {
