@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>自定义主页</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    /* 初始状态：隐藏body内容，等背景加载完成 */
+    body {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+    body.bg-loaded {
+      opacity: 1;
+    }
+  </style>
+  <script src="bg-loader.js"></script>
+</head>
+<body>
+  <div class="container">
+    <button id="settingsBtn" class="settings-btn" title="设置">⚙</button>
+    <div class="header">
+      <div class="time" id="time"></div>
+    </div>
+
+    <!-- 标签页导航 -->
+    <div class="tabs-container">
+      <div class="tabs-nav">
+        <button class="tab-btn active" data-tab="home">主页</button>
+        <button class="tab-btn" data-tab="tools">工具</button>
+      </div>
+      
+      <!-- 主页标签页 -->
+      <div class="tab-content active" id="homeTab">
+        <div class="shortcuts-section">
+          <div class="section-header">
+            <h2>快捷方式</h2>
+            <button id="addShortcutBtn" class="add-btn" title="添加快捷方式">+</button>
+          </div>
+          <div class="shortcuts-grid" id="shortcutsGrid">
+            <!-- 快捷方式将动态添加到这里 -->
+          </div>
+        </div>
+
+        <div class="todos-section">
+          <div class="section-header">
+            <h2>待办事项</h2>
+            <button id="addTodoBtn" class="add-btn" title="添加待办">+</button>
+          </div>
+          <div class="todos-list" id="todosList">
+            <!-- 待办事项将动态添加到这里 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 工具标签页 -->
+      <div class="tab-content" id="toolsTab">
+        <div class="notes-section">
+          <div class="section-header">
+            <h2>随手记</h2>
+          </div>
+          <div class="notes-content">
+            <textarea id="notesTextarea" placeholder="在这里记录你的想法、笔记、待办事项...&#10;&#10;内容会自动保存"></textarea>
+          </div>
+        </div>
+
+        <div class="filebrowser-section">
+          <div class="section-header">
+            <h2>文件浏览器</h2>
+            <button id="selectFolderBtn" class="add-btn" title="选择文件夹">📁</button>
+          </div>
+          <div class="filebrowser-content" id="filebrowserContent">
+            <div class="filebrowser-empty">
+              <p>点击 📁 按钮选择文件夹查看目录结构</p>
+              <p class="filebrowser-hint">注意：由于浏览器安全限制，只能显示您主动选择的文件夹内容</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加快捷方式模态框 -->
+  <div id="addModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>添加快捷方式</h3>
+        <span class="close" id="closeModal">&times;</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="shortcutName">名称</label>
+          <input type="text" id="shortcutName" placeholder="例如：GitHub">
+        </div>
+        <div class="form-group">
+          <label for="shortcutUrl">网址或协议</label>
+          <input type="text" id="shortcutUrl" placeholder="例如：https://github.com 或 vscode:// 或 file:///C:/path">
+          <small style="color: #666; font-size: 0.85rem; margin-top: 5px; display: block;">
+            支持：网址、URL Scheme（vscode://, steam:// 等）、本地文件路径（file://）
+          </small>
+        </div>
+        <div class="form-group">
+          <label for="shortcutIcon">图标URL（可选）</label>
+          <input type="text" id="shortcutIcon" placeholder="留空将使用默认图标">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelBtn" class="btn btn-secondary">取消</button>
+        <button id="saveBtn" class="btn btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 快捷命令面板 -->
+  <div id="commandPalette" class="command-palette">
+    <div class="command-palette-content">
+      <div class="command-search">
+        <input type="text" id="commandInput" placeholder="输入命令或搜索... (按 Esc 关闭)" autocomplete="off">
+      </div>
+      <div class="command-list" id="commandList">
+        <!-- 命令列表将动态添加 -->
+      </div>
+      <div class="command-hint">
+        <span>↑↓ 选择 | Enter 执行 | Esc 关闭</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加待办事项模态框 -->
+  <div id="addTodoModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>添加待办事项</h3>
+        <span class="close" id="closeAddTodoModal">&times;</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="todoText">待办内容</label>
+          <input type="text" id="todoText" placeholder="例如：完成项目报告">
+        </div>
+        <div class="form-group">
+          <label>背景颜色</label>
+          <div class="color-picker" id="todoColorPicker">
+            <div class="color-option" data-color="#ffffff" style="background: #ffffff; border: 1px solid #ddd;" title="白色"></div>
+            <div class="color-option" data-color="#e3f2fd" style="background: #e3f2fd;" title="浅蓝"></div>
+            <div class="color-option" data-color="#f3e5f5" style="background: #f3e5f5;" title="浅紫"></div>
+            <div class="color-option" data-color="#e8f5e9" style="background: #e8f5e9;" title="浅绿"></div>
+            <div class="color-option" data-color="#fff3e0" style="background: #fff3e0;" title="浅橙"></div>
+            <div class="color-option" data-color="#fce4ec" style="background: #fce4ec;" title="浅粉"></div>
+            <div class="color-option" data-color="#fff9c4" style="background: #fff9c4;" title="浅黄"></div>
+            <div class="color-option" data-color="#e0f2f1" style="background: #e0f2f1;" title="浅青"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelTodoBtn" class="btn btn-secondary">取消</button>
+        <button id="saveTodoBtn" class="btn btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑待办事项模态框 -->
+  <div id="editTodoModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>编辑待办事项</h3>
+        <span class="close" id="closeEditTodoModal">&times;</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="editTodoText">待办内容</label>
+          <input type="text" id="editTodoText" placeholder="例如：完成项目报告">
+        </div>
+        <div class="form-group">
+          <label>背景颜色</label>
+          <div class="color-picker" id="editTodoColorPicker">
+            <div class="color-option" data-color="#ffffff" style="background: #ffffff; border: 1px solid #ddd;" title="白色"></div>
+            <div class="color-option" data-color="#e3f2fd" style="background: #e3f2fd;" title="浅蓝"></div>
+            <div class="color-option" data-color="#f3e5f5" style="background: #f3e5f5;" title="浅紫"></div>
+            <div class="color-option" data-color="#e8f5e9" style="background: #e8f5e9;" title="浅绿"></div>
+            <div class="color-option" data-color="#fff3e0" style="background: #fff3e0;" title="浅橙"></div>
+            <div class="color-option" data-color="#fce4ec" style="background: #fce4ec;" title="浅粉"></div>
+            <div class="color-option" data-color="#fff9c4" style="background: #fff9c4;" title="浅黄"></div>
+            <div class="color-option" data-color="#e0f2f1" style="background: #e0f2f1;" title="浅青"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelEditTodoBtn" class="btn btn-secondary">取消</button>
+        <button id="deleteTodoBtn" class="btn btn-danger">删除</button>
+        <button id="saveEditTodoBtn" class="btn btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 背景设置模态框 -->
+  <div id="bgModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>自定义背景</h3>
+        <span class="close" id="closeBgModal">&times;</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="bgImageInput">选择背景图片</label>
+          <input type="file" id="bgImageInput" accept="image/*">
+          <div class="file-info" id="fileInfo"></div>
+        </div>
+        <div class="form-group">
+          <label>背景预览</label>
+          <div class="bg-preview" id="bgPreview"></div>
+        </div>
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="useGradient"> 使用默认渐变背景
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="removeBgBtn" class="btn btn-danger">清除背景</button>
+        <button id="cancelBgBtn" class="btn btn-secondary">取消</button>
+        <button id="saveBgBtn" class="btn btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 编辑快捷方式模态框 -->
+  <div id="editModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>编辑快捷方式</h3>
+        <span class="close" id="closeEditModal">&times;</span>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="editShortcutName">名称</label>
+          <input type="text" id="editShortcutName" placeholder="例如：GitHub">
+        </div>
+        <div class="form-group">
+          <label for="editShortcutUrl">网址或协议</label>
+          <input type="text" id="editShortcutUrl" placeholder="例如：https://github.com 或 vscode:// 或 file:///C:/path">
+          <small style="color: #666; font-size: 0.85rem; margin-top: 5px; display: block;">
+            支持：网址、URL Scheme（vscode://, steam:// 等）、本地文件路径（file://）
+          </small>
+        </div>
+        <div class="form-group">
+          <label for="editShortcutIcon">图标URL（可选）</label>
+          <input type="text" id="editShortcutIcon" placeholder="留空将使用默认图标">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="cancelEditBtn" class="btn btn-secondary">取消</button>
+        <button id="deleteBtn" class="btn btn-danger">删除</button>
+        <button id="saveEditBtn" class="btn btn-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
