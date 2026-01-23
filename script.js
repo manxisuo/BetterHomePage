@@ -8,7 +8,6 @@ const addModal = document.getElementById('addModal');
 const editModal = document.getElementById('editModal');
 const closeModal = document.getElementById('closeModal');
 const closeEditModal = document.getElementById('closeEditModal');
-const timeElement = document.getElementById('time');
 
 // 表单元素
 const shortcutName = document.getElementById('shortcutName');
@@ -72,6 +71,9 @@ let selectedCommandIndex = -1;
 
 // 笔记元素
 const notesTextarea = document.getElementById('notesTextarea');
+const notesPreview = document.getElementById('notesPreview');
+const notesModeBtn = document.getElementById('notesModeBtn');
+let notesMode = 'text'; // 'text' 或 'markdown'
 
 // 文件浏览器元素
 const selectFolderBtn = document.getElementById('selectFolderBtn');
@@ -86,8 +88,6 @@ document.addEventListener('DOMContentLoaded', () => {
   loadShortcuts();
   loadTodos();
   loadNotes();
-  updateTime();
-  setInterval(updateTime, 1000);
   initCommandPalette();
   initColorPickers();
   initNotes();
@@ -97,21 +97,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // 确保页面已显示
   document.body.classList.add('bg-loaded');
 });
-
-// 更新时间显示
-function updateTime() {
-  const now = new Date();
-  const options = { 
-    year: 'numeric', 
-    month: 'long', 
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    weekday: 'long'
-  };
-  timeElement.textContent = now.toLocaleDateString('zh-CN', options);
-}
 
 // 从localStorage加载快捷方式
 function loadShortcuts() {
@@ -1123,9 +1108,15 @@ function updateSelectedCommand() {
 
 // 加载笔记
 function loadNotes() {
-  chrome.storage.local.get(['notes'], (result) => {
+  chrome.storage.local.get(['notes', 'notesMode'], (result) => {
     if (result.notes) {
       notesTextarea.value = result.notes;
+    }
+    if (result.notesMode) {
+      notesMode = result.notesMode;
+      updateNotesMode();
+    } else {
+      updateNotesMode();
     }
   });
 }
@@ -1134,10 +1125,254 @@ function loadNotes() {
 function saveNotes() {
   const content = notesTextarea.value;
   chrome.storage.local.set({ notes: content });
+  if (notesMode === 'markdown') {
+    renderMarkdown();
+  }
+}
+
+// 转义HTML特殊字符
+function escapeHtml(text) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// 使用 highlight.js 进行代码语法高亮
+function highlightCode(code, lang) {
+  if (!window.hljs) {
+    // 如果 highlight.js 未加载，回退到转义HTML
+    return escapeHtml(code);
+  }
+  
+  if (!lang || lang === 'text') {
+    return escapeHtml(code);
+  }
+  
+  // 标准化语言名称（highlight.js 的语言名称）
+  const langMap = {
+    'js': 'javascript',
+    'ts': 'typescript',
+    'py': 'python',
+    'cpp': 'cpp',
+    'c++': 'cpp',
+    'c': 'c',
+    'cs': 'csharp',
+    'java': 'java',
+    'go': 'go',
+    'rs': 'rust',
+    'php': 'php',
+    'rb': 'ruby',
+    'swift': 'swift',
+    'kt': 'kotlin',
+    'sh': 'bash',
+    'bash': 'bash',
+    'ps1': 'powershell',
+    'yml': 'yaml',
+    'yaml': 'yaml',
+    'json': 'json',
+    'xml': 'xml',
+    'html': 'xml',
+    'css': 'css',
+    'scss': 'scss',
+    'sass': 'sass',
+    'less': 'less',
+    'sql': 'sql',
+    'md': 'markdown'
+  };
+  
+  const normalizedLang = langMap[lang.toLowerCase()] || lang.toLowerCase();
+  
+  try {
+    // 使用 highlight.js 进行高亮
+    if (hljs.getLanguage(normalizedLang)) {
+      const result = hljs.highlight(code, { language: normalizedLang });
+      return result.value;
+    } else {
+      // 如果语言不支持，尝试自动检测
+      const result = hljs.highlightAuto(code);
+      return result.value;
+    }
+  } catch (e) {
+    // 出错时回退到转义HTML
+    console.warn('Highlight.js error:', e);
+    return escapeHtml(code);
+  }
+}
+
+// 渲染Markdown
+function renderMarkdown() {
+  const content = notesTextarea.value;
+  if (!content.trim()) {
+    notesPreview.innerHTML = '<p style="color: #999; font-style: italic;">暂无内容</p>';
+    return;
+  }
+  
+  // 简单的Markdown渲染器
+  let html = content;
+  
+  // 先处理代码块（避免代码块内的内容被其他规则处理）
+  const codeBlocks = [];
+  html = html.replace(/```(\w+)?\n?([\s\S]*?)```/g, (match, lang, code) => {
+    const id = `CODEBLOCK_${codeBlocks.length}`;
+    // 移除代码首尾的空白行，但保留代码内部的格式
+    const trimmedCode = code.replace(/^\n+|\n+$/g, '').trim();
+    const highlighted = lang ? highlightCode(trimmedCode, lang) : escapeHtml(trimmedCode);
+    codeBlocks.push(`<pre><code class="language-${lang || 'text'}">${highlighted}</code></pre>`);
+    // 返回占位符，前后不包含换行符
+    return id;
+  });
+  
+  // 处理行内代码（避免代码内的内容被其他规则处理）
+  const inlineCodes = [];
+  html = html.replace(/`([^`]+)`/g, (match, code) => {
+    const id = `INLINECODE_${inlineCodes.length}`;
+    inlineCodes.push(`<code>${escapeHtml(code)}</code>`);
+    return id;
+  });
+  
+  // 转义HTML特殊字符
+  html = escapeHtml(html);
+  
+  // 恢复行内代码
+  inlineCodes.forEach((code, index) => {
+    html = html.replace(`INLINECODE_${index}`, code);
+  });
+  
+  // 注意：代码块恢复要放在最后，在所有段落和换行处理之后
+  // 水平线
+  html = html.replace(/^---$/gim, '<hr>');
+  
+  // 标题（必须在列表之前处理）
+  html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+  html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+  html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
+  
+  // 列表处理（需要按行处理）
+  const lines = html.split('\n');
+  let inList = false;
+  let listType = '';
+  const processedLines = [];
+  
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const unorderedMatch = line.match(/^(\*|-|\+) (.*)$/);
+    const orderedMatch = line.match(/^(\d+)\. (.*)$/);
+    
+    if (unorderedMatch || orderedMatch) {
+      const itemText = unorderedMatch ? unorderedMatch[2] : orderedMatch[2];
+      const currentListType = unorderedMatch ? 'ul' : 'ol';
+      
+      if (!inList || listType !== currentListType) {
+        if (inList) {
+          processedLines.push(`</${listType}>`);
+        }
+        processedLines.push(`<${currentListType}>`);
+        inList = true;
+        listType = currentListType;
+      }
+      processedLines.push(`<li>${itemText}</li>`);
+    } else {
+      if (inList) {
+        processedLines.push(`</${listType}>`);
+        inList = false;
+        listType = '';
+      }
+      processedLines.push(line);
+    }
+  }
+  
+  if (inList) {
+    processedLines.push(`</${listType}>`);
+  }
+  
+  html = processedLines.join('\n');
+  
+  // 粗体和斜体
+  html = html.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
+  html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  html = html.replace(/~~(.*?)~~/g, '<del>$1</del>');
+  
+  // 链接
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  
+  // 图片
+  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" style="max-width: 100%; border-radius: 4px;">');
+  
+  // 段落处理（将连续的非空行包装成段落）
+  html = html.split('\n').map(line => {
+    const trimmed = line.trim();
+    // 跳过空行、HTML标签行和代码块占位符
+    if (trimmed === '' || 
+        trimmed.startsWith('<h') || 
+        trimmed.startsWith('<ul') || 
+        trimmed.startsWith('<ol') || 
+        trimmed.startsWith('</ul') || 
+        trimmed.startsWith('</ol') || 
+        trimmed.startsWith('<li') || 
+        trimmed.startsWith('</li') || 
+        trimmed.startsWith('<pre') || 
+        trimmed.startsWith('</pre') || 
+        trimmed.startsWith('<hr') ||
+        trimmed.startsWith('<p') ||
+        trimmed.startsWith('</p') ||
+        /CODEBLOCK_\d+/.test(trimmed)) {
+      return line;
+    }
+    return '<p>' + line + '</p>';
+  }).join('\n');
+  
+  // 换行（但保留已有的HTML标签和代码块占位符）
+  // 不在代码块占位符前后添加换行
+  html = html.replace(/\n(?!<|CODEBLOCK_)/g, '<br>');
+  
+  // 清理代码块占位符前后的多余空行和换行符
+  html = html.replace(/(<br>\s*)+CODEBLOCK_\d+/g, 'CODEBLOCK_');
+  html = html.replace(/CODEBLOCK_\d+(\s*<br>\s*)+/g, (match) => {
+    return match.replace(/\s*<br>\s*/g, '');
+  });
+  
+  // 最后恢复代码块（在所有处理之后，避免代码块内部被处理）
+  codeBlocks.forEach((block, index) => {
+    html = html.replace(`CODEBLOCK_${index}`, block);
+  });
+  
+  notesPreview.innerHTML = html;
+}
+
+// 更新笔记模式
+function updateNotesMode() {
+  if (notesMode === 'markdown') {
+    notesModeBtn.textContent = '📝';
+    notesModeBtn.title = '切换到普通文本模式';
+    notesTextarea.style.display = 'none';
+    notesPreview.style.display = 'block';
+    renderMarkdown();
+  } else {
+    notesModeBtn.textContent = '📄';
+    notesModeBtn.title = '切换到Markdown模式';
+    notesTextarea.style.display = 'block';
+    notesPreview.style.display = 'none';
+  }
+}
+
+// 切换笔记模式
+function toggleNotesMode() {
+  notesMode = notesMode === 'text' ? 'markdown' : 'text';
+  chrome.storage.local.set({ notesMode: notesMode }, () => {
+    updateNotesMode();
+  });
 }
 
 // 初始化笔记功能
 function initNotes() {
+  // 模式切换按钮
+  notesModeBtn.onclick = () => {
+    if (notesMode === 'text') {
+      // 切换到Markdown模式前先保存
+      saveNotes();
+    }
+    toggleNotesMode();
+  };
+  
   // 自动保存（防抖处理）
   let saveTimeout;
   notesTextarea.addEventListener('input', () => {
@@ -1150,6 +1385,14 @@ function initNotes() {
   // 失去焦点时立即保存
   notesTextarea.addEventListener('blur', () => {
     saveNotes();
+  });
+  
+  // Markdown模式下，点击预览区域切换到编辑模式
+  notesPreview.addEventListener('dblclick', () => {
+    if (notesMode === 'markdown') {
+      toggleNotesMode();
+      notesTextarea.focus();
+    }
   });
 }
 

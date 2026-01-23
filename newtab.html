@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>自定义主页</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="highlight.min.css">
   <style>
     /* 初始状态：隐藏body内容，等背景加载完成 */
     body {
@@ -20,9 +21,6 @@
 <body>
   <div class="container">
     <button id="settingsBtn" class="settings-btn" title="设置">⚙</button>
-    <div class="header">
-      <div class="time" id="time"></div>
-    </div>
 
     <!-- 标签页导航 -->
     <div class="tabs-container">
@@ -63,9 +61,13 @@
         <div class="notes-section">
           <div class="section-header">
             <h2>随手记</h2>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button id="notesModeBtn" class="add-btn" title="切换模式" style="font-size: 0.85rem;">📝</button>
+            </div>
           </div>
           <div class="notes-content">
             <textarea id="notesTextarea" placeholder="在这里记录你的想法、笔记、待办事项...&#10;&#10;内容会自动保存"></textarea>
+            <div id="notesPreview" class="notes-preview" style="display: none;"></div>
           </div>
         </div>
 
@@ -269,6 +271,7 @@
   <!-- 隐藏的文件输入，用于导入快捷方式 -->
   <input type="file" id="importFileInput" accept=".json" style="display: none;">
 
+  <script src="highlight.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

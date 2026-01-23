@@ -780,6 +780,140 @@ html.glass-effect-disabled .file-tree {
   color: rgba(0, 0, 0, 0.4);
 }
 
+/* Markdown预览样式 */
+.notes-preview {
+  width: 100%;
+  min-height: 200px;
+  padding: 15px;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #333;
+  outline: none;
+  transition: all 0.3s ease;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  cursor: text;
+}
+
+.notes-preview:hover {
+  border-color: rgba(102, 126, 234, 0.3);
+}
+
+.notes-preview h1,
+.notes-preview h2,
+.notes-preview h3 {
+  margin-top: 1em;
+  margin-bottom: 0.5em;
+  font-weight: 600;
+  color: #333;
+}
+
+.notes-preview h1 {
+  font-size: 1.8em;
+  border-bottom: 2px solid #eee;
+  padding-bottom: 0.3em;
+}
+
+.notes-preview h2 {
+  font-size: 1.5em;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 0.3em;
+}
+
+.notes-preview h3 {
+  font-size: 1.2em;
+}
+
+.notes-preview p {
+  margin: 0.5em 0;
+}
+
+.notes-preview ul,
+.notes-preview ol {
+  margin: 0.5em 0;
+  padding-left: 2em;
+}
+
+.notes-preview li {
+  margin: 0.25em 0;
+}
+
+.notes-preview code {
+  background: rgba(0, 0, 0, 0.05);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9em;
+}
+
+.notes-preview pre {
+  background: rgba(0, 0, 0, 0.05);
+  padding: 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 1em 0;
+  line-height: 1.4;
+}
+
+.notes-preview pre code {
+  background: none;
+  padding: 0;
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 0.9em;
+  line-height: 1.4;
+  display: block;
+  white-space: pre;
+}
+
+/* highlight.js 样式覆盖 */
+.notes-preview pre code.hljs {
+  padding: 0;
+  background: transparent;
+}
+
+.notes-preview pre .hljs {
+  background: transparent;
+}
+
+.notes-preview a {
+  color: #667eea;
+  text-decoration: none;
+}
+
+.notes-preview a:hover {
+  text-decoration: underline;
+}
+
+.notes-preview img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  margin: 1em 0;
+}
+
+.notes-preview hr {
+  border: none;
+  border-top: 1px solid #eee;
+  margin: 1.5em 0;
+}
+
+.notes-preview blockquote {
+  border-left: 4px solid #667eea;
+  padding-left: 1em;
+  margin: 1em 0;
+  color: #666;
+  font-style: italic;
+}
+
+html.glass-effect-disabled .notes-preview {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* 文件浏览器样式 */
 .filebrowser-content {
   margin-top: 15px;
