@@ -36,7 +36,11 @@
         <div class="shortcuts-section">
           <div class="section-header">
             <h2>快捷方式</h2>
-            <button id="addShortcutBtn" class="add-btn" title="添加快捷方式">+</button>
+            <div style="display: flex; gap: 8px;">
+              <button id="importShortcutsBtn" class="add-btn" title="导入快捷方式" style="font-size: 0.9rem;">📥</button>
+              <button id="exportShortcutsBtn" class="add-btn" title="导出快捷方式" style="font-size: 0.9rem;">📤</button>
+              <button id="addShortcutBtn" class="add-btn" title="添加快捷方式">+</button>
+            </div>
           </div>
           <div class="shortcuts-grid" id="shortcutsGrid">
             <!-- 快捷方式将动态添加到这里 -->
@@ -220,9 +224,6 @@
           <label>
             <input type="checkbox" id="enableGlassEffect" checked> 启用毛玻璃效果
           </label>
-          <small style="color: #666; font-size: 0.85rem; margin-top: 5px; display: block;">
-            关闭后，各功能区域将使用纯色背景
-          </small>
         </div>
       </div>
       <div class="modal-footer">
@@ -264,6 +265,9 @@
       </div>
     </div>
   </div>
+
+  <!-- 隐藏的文件输入，用于导入快捷方式 -->
+  <input type="file" id="importFileInput" accept=".json" style="display: none;">
 
   <script src="script.js"></script>
 </body>

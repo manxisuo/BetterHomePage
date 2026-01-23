@@ -1,6 +1,9 @@
 // 获取DOM元素
 const shortcutsGrid = document.getElementById('shortcutsGrid');
 const addShortcutBtn = document.getElementById('addShortcutBtn');
+const importShortcutsBtn = document.getElementById('importShortcutsBtn');
+const exportShortcutsBtn = document.getElementById('exportShortcutsBtn');
+const importFileInput = document.getElementById('importFileInput');
 const addModal = document.getElementById('addModal');
 const editModal = document.getElementById('editModal');
 const closeModal = document.getElementById('closeModal');
@@ -417,6 +420,106 @@ deleteBtn.onclick = () => {
   }
 };
 
+// 导出快捷方式
+function exportShortcuts() {
+  const data = {
+    version: '1.0',
+    exportDate: new Date().toISOString(),
+    shortcuts: shortcuts
+  };
+  
+  const jsonStr = JSON.stringify(data, null, 2);
+  const blob = new Blob([jsonStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `shortcuts_${new Date().toISOString().split('T')[0]}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// 导入快捷方式
+function importShortcuts(file) {
+  const reader = new FileReader();
+  
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      
+      // 验证数据格式
+      if (!data.shortcuts || !Array.isArray(data.shortcuts)) {
+        alert('文件格式不正确：缺少 shortcuts 数组');
+        return;
+      }
+      
+      // 验证每个快捷方式的格式
+      const validShortcuts = data.shortcuts.filter(item => {
+        return item && typeof item.name === 'string' && typeof item.url === 'string';
+      });
+      
+      if (validShortcuts.length === 0) {
+        alert('文件中没有有效的快捷方式');
+        return;
+      }
+      
+      // 询问用户是替换还是合并
+      const action = confirm(
+        `找到 ${validShortcuts.length} 个快捷方式。\n\n` +
+        `点击"确定"替换现有快捷方式\n` +
+        `点击"取消"合并到现有快捷方式`
+      );
+      
+      if (action) {
+        // 替换
+        shortcuts = validShortcuts;
+      } else {
+        // 合并（去重：如果URL相同则跳过）
+        const existingUrls = new Set(shortcuts.map(s => s.url));
+        const newShortcuts = validShortcuts.filter(s => !existingUrls.has(s.url));
+        shortcuts = [...shortcuts, ...newShortcuts];
+      }
+      
+      saveShortcuts();
+      alert(`成功导入 ${validShortcuts.length} 个快捷方式！`);
+      
+    } catch (error) {
+      alert('文件解析失败：' + error.message);
+    }
+  };
+  
+  reader.onerror = () => {
+    alert('文件读取失败');
+  };
+  
+  reader.readAsText(file);
+}
+
+// 导出按钮事件
+exportShortcutsBtn.onclick = () => {
+  if (shortcuts.length === 0) {
+    alert('当前没有快捷方式可导出');
+    return;
+  }
+  exportShortcuts();
+};
+
+// 导入按钮事件
+importShortcutsBtn.onclick = () => {
+  importFileInput.click();
+};
+
+// 文件选择事件
+importFileInput.onchange = (e) => {
+  const file = e.target.files[0];
+  if (file) {
+    importShortcuts(file);
+    // 清空input，以便可以重复选择同一文件
+    importFileInput.value = '';
+  }
+};
+
 // 加载背景
 function loadBackground() {
   chrome.storage.local.get(['backgroundImage', 'useGradientBg'], (result) => {
@@ -601,31 +704,41 @@ removeBgBtn.onclick = () => {
   }
 };
 
-// 点击模态框外部关闭
-window.onclick = (event) => {
-  if (event.target === addModal) {
-    addModal.classList.remove('show');
+// 点击模态框外部关闭（使用 mousedown 而不是 click，避免在窗口外松开鼠标时关闭）
+let mouseDownTarget = null;
+
+window.addEventListener('mousedown', (event) => {
+  mouseDownTarget = event.target;
+});
+
+window.addEventListener('mouseup', (event) => {
+  // 只有当按下和松开都在同一个模态框外部时，才关闭
+  if (mouseDownTarget === event.target) {
+    if (event.target === addModal) {
+      addModal.classList.remove('show');
+    }
+    if (event.target === editModal) {
+      editModal.classList.remove('show');
+    }
+    if (event.target === bgModal) {
+      bgModal.classList.remove('show');
+      selectedBgImage = null;
+      bgImageInput.value = '';
+      bgPreview.style.backgroundImage = '';
+      fileInfo.textContent = '';
+    }
+    if (event.target === addTodoModal) {
+      addTodoModal.classList.remove('show');
+    }
+    if (event.target === editTodoModal) {
+      editTodoModal.classList.remove('show');
+    }
+    if (event.target === commandPalette) {
+      closeCommandPalette();
+    }
   }
-  if (event.target === editModal) {
-    editModal.classList.remove('show');
-  }
-  if (event.target === bgModal) {
-    bgModal.classList.remove('show');
-    selectedBgImage = null;
-    bgImageInput.value = '';
-    bgPreview.style.backgroundImage = '';
-    fileInfo.textContent = '';
-  }
-  if (event.target === addTodoModal) {
-    addTodoModal.classList.remove('show');
-  }
-  if (event.target === editTodoModal) {
-    editTodoModal.classList.remove('show');
-  }
-  if (event.target === commandPalette) {
-    closeCommandPalette();
-  }
-};
+  mouseDownTarget = null;
+});
 
 // ==================== 待办事项功能 ====================
 
